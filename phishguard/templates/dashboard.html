@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — PhishGuard Lab{% endblock %}
+{% block content %}
+<div id="banner-area">
+  {% if not has_imap %}
+    <div class="alert alert-warning">
+      IMAP mail server is not configured yet. <a href="{{ url_for('settings_page') }}">Open Settings</a> to enter PC1 details before starting protection.
+    </div>
+  {% elif imap_security == 'none' %}
+    <div class="alert alert-warning">
+      Warning: Plain unencrypted IMAP is enabled. Lab credentials are sent without TLS encryption.
+    </div>
+  {% endif %}
+</div>
+
+<section class="hero-grid">
+  <div class="card protection-card">
+    <div class="protection-top">
+      <div>
+        <div class="eyebrow">Real-Time Inbox Protection</div>
+        <h1 class="protection-title" id="protection-state-label">
+          {% if status.running %}Protection ON{% else %}Protection OFF{% endif %}
+        </h1>
+        <p class="muted" id="protection-message">{{ status.message }}</p>
+      </div>
+      <div class="power-indicator {% if status.running %}on{% else %}off{% endif %}" id="power-indicator" aria-live="polite">
+        <span class="power-dot"></span>
+        <span id="power-text">{% if status.running %}ON{% else %}OFF{% endif %}</span>
+      </div>
+    </div>
+
+    <div class="control-row">
+      <button type="button" class="btn btn-lg btn-start" id="btn-start">Start Protection</button>
+      <button type="button" class="btn btn-lg btn-stop" id="btn-stop">Stop</button>
+      <button type="button" class="btn btn-lg btn-secondary" id="btn-scan-now">Scan Now</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-enable-alerts">Enable Browser Alerts</button>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="progress-label">Idle</span>
+        <span id="progress-count">0 / 0</span>
+      </div>
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+    </div>
+    <div class="error-inline hidden" id="last-error-box"></div>
+  </div>
+
+  <div class="card gauge-card">
+    <div class="eyebrow">Highest Local Risk Score</div>
+    <div class="gauge-wrap">
+      <svg class="gauge-svg" viewBox="0 0 220 130" aria-label="Risk score gauge">
+        <path class="gauge-bg" d="M 20 110 A 90 90 0 0 1 200 110"></path>
+        <path class="gauge-arc" id="gauge-arc" d="M 20 110 A 90 90 0 0 1 200 110"></path>
+        <text x="110" y="95" text-anchor="middle" class="gauge-score" id="gauge-score">{{ summary.max_score }}</text>
+        <text x="110" y="116" text-anchor="middle" class="gauge-sub" id="gauge-level">out of 100</text>
+      </svg>
+    </div>
+    <div class="quota-box">
+      <div class="quota-row">
+        <span>VirusTotal Key</span>
+        <strong id="vt-key-status">{% if has_vt_key %}Configured{% else %}Not configured{% endif %}</strong>
+      </div>
+      <div class="quota-row">
+        <span>API Quota (minute)</span>
+        <strong id="quota-min">{{ status.vt_quota.last_minute }} / {{ vt_rate_minute }}</strong>
+      </div>
+      <div class="quota-row">
+        <span>API Quota (today)</span>
+        <strong id="quota-day">{{ status.vt_quota.today }} / {{ vt_rate_day }}</strong>
+      </div>
+      <div class="quota-row">
+        <span>Queue / Cache hits</span>
+        <strong id="queue-stats">{{ summary.vt_queue_pending }} queued &middot; {{ status.vt_queue.cache_hits }} cached</strong>
+      </div>
+      <div class="muted small" id="vt-worker-note">{{ status.vt_worker_message }}</div>
+    </div>
+  </div>
+</section>
+
+<section class="summary-grid" aria-label="Verdict summary cards">
+  <div class="card stat-card stat-total">
+    <div class="stat-label">Total Scanned</div>
+    <div class="stat-value" id="stat-total">{{ summary.total }}</div>
+  </div>
+  <div class="card stat-card stat-dangerous">
+    <div class="stat-label">Dangerous</div>
+    <div class="stat-value" id="stat-dangerous">{{ summary.dangerous }}</div>
+  </div>
+  <div class="card stat-card stat-suspicious">
+    <div class="stat-label">Suspicious</div>
+    <div class="stat-value" id="stat-suspicious">{{ summary.suspicious }}</div>
+  </div>
+  <div class="card stat-card stat-incomplete">
+    <div class="stat-label">Not Fully Checked</div>
+    <div class="stat-value" id="stat-incomplete">{{ summary.not_fully_checked }}</div>
+  </div>
+  <div class="card stat-card stat-clean">
+    <div class="stat-label">No Threats Found</div>
+    <div class="stat-value" id="stat-clean">{{ summary.no_threats_found }}</div>
+  </div>
+</section>
+
+<section class="card table-card">
+  <div class="table-toolbar">
+    <h2>Scanned Emails</h2>
+    <div class="filters">
+      <select id="filter-verdict" aria-label="Filter by verdict">
+        <option value="all">All verdicts</option>
+        <option value="Dangerous">Dangerous</option>
+        <option value="Suspicious">Suspicious</option>
+        <option value="Not fully checked">Not fully checked</option>
+        <option value="No threats found">No threats found</option>
+      </select>
+      <input type="search" id="filter-search" placeholder="Search subject, sender, reason..." aria-label="Search scanned emails">
+      <select id="filter-sort" aria-label="Sort emails">
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="score_desc">Highest risk score</option>
+        <option value="score_asc">Lowest risk score</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Verdict</th>
+          <th>Score</th>
+          <th>Subject &amp; Sender</th>
+          <th>Plain-English Reasons</th>
+          <th>VirusTotal</th>
+          <th>Scanned</th>
+        </tr>
+      </thead>
+      <tbody id="emails-tbody">
+        <tr><td colspan="6" class="empty-cell">No emails scanned yet. Click Start Protection or Scan Now.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

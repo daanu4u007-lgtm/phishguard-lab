@@ -1,0 +1,37 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in PhishGuard Lab
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Clear description of the bug (never paste real passwords or API keys).
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Ubuntu 24.04 LTS (Dovecot 2.3)
+        - Ubuntu 26.04 LTS (Dovecot 2.4)
+        - Other Linux
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run ./run.sh
+        2. Open Settings
+        3. Click ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output (redacted)
+      render: shell

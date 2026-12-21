@@ -1,0 +1,178 @@
+{% extends "base.html" %}
+{% block title %}Settings — PhishGuard Lab{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="muted">Saved atomically to <code>.env</code> with file permissions <code>600</code>. Secrets are never returned or logged.</p>
+  </div>
+</div>
+
+<div id="settings-feedback" class="hidden alert" role="status"></div>
+
+<form id="settings-form" class="settings-grid">
+  <section class="card">
+    <h2>IMAP Mail Server (PC1)</h2>
+    <div class="form-stack">
+      <div class="row-2">
+        <label class="field">
+          <span>IMAP Host</span>
+          <input type="text" id="imap_host" name="imap_host" value="{{ settings.imap_host }}" placeholder="192.168.50.10" required>
+        </label>
+        <label class="field">
+          <span>Port</span>
+          <input type="number" id="imap_port" name="imap_port" min="1" max="65535" value="{{ settings.imap_port }}" required>
+        </label>
+      </div>
+
+      <div class="row-2">
+        <label class="field">
+          <span>Security</span>
+          <select id="imap_security" name="imap_security">
+            <option value="ssl" {% if settings.imap_security == 'ssl' %}selected{% endif %}>SSL / TLS (IMAPS, port 993 — recommended)</option>
+            <option value="starttls" {% if settings.imap_security == 'starttls' %}selected{% endif %}>STARTTLS (port 143 — TLS verified)</option>
+            <option value="none" {% if settings.imap_security == 'none' %}selected{% endif %}>Plain IMAP (no encryption — opt-in only)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Folder</span>
+          <input type="text" id="imap_folder" name="imap_folder" value="{{ settings.imap_folder }}">
+        </label>
+      </div>
+
+      <div id="plain-imap-warning" class="alert alert-warning {% if settings.imap_security != 'none' %}hidden{% endif %}">
+        <strong>Security Warning:</strong> Plain IMAP sends your mail password and emails unencrypted over the lab switch. Use SSL/TLS with the PC1 certificate whenever possible.
+        <label class="checkbox-row">
+          <input type="checkbox" id="imap_allow_plain" name="imap_allow_plain" {% if settings.imap_allow_plain %}checked{% endif %}>
+          <span>I understand the risk and explicitly allow plain IMAP for this isolated lab.</span>
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Lab CA / Server Certificate Path (optional, PEM file)</span>
+        <input type="text" id="imap_ca_cert" name="imap_ca_cert" value="{{ settings.imap_ca_cert }}" placeholder="/home/victim/phishguard-lab/certs/pc1-lab.crt">
+        <span class="hint">Used to verify self-signed TLS certificates on PC1 without disabling verification.</span>
+      </label>
+
+      <div class="row-2">
+        <label class="field">
+          <span>IMAP Username</span>
+          <input type="text" id="imap_username" name="imap_username" value="{{ settings.imap_username }}" placeholder="victim@lab.local" autocomplete="off">
+        </label>
+        <label class="field">
+          <span>IMAP Password {% if settings.imap_password_set %}<span class="pill-ok">Saved</span>{% endif %}</span>
+          <input type="password" id="imap_password" name="imap_password" placeholder="Leave blank to keep saved password" autocomplete="new-password">
+          <span class="hint">Required again whenever you change the IMAP host or port.</span>
+        </label>
+      </div>
+
+      <div class="row-2">
+        <label class="field">
+          <span>Trusted Auth Server ID (authserv-id)</span>
+          <input type="text" id="trusted_auth_server_id" name="trusted_auth_server_id" value="{{ settings.trusted_auth_server_id }}" placeholder="mail.lab.local">
+          <span class="hint">Only Authentication-Results headers from this server ID are trusted.</span>
+        </label>
+        <label class="field">
+          <span>Poll Interval (seconds)</span>
+          <input type="number" id="imap_poll_interval" name="imap_poll_interval" min="2" max="300" value="{{ settings.imap_poll_interval }}">
+        </label>
+      </div>
+
+      <label class="field">
+        <span>Internal / Lab Domains (comma-separated)</span>
+        <input type="text" id="internal_domains" name="internal_domains" value="{{ settings.internal_domains }}" placeholder="lab.local, corp.lab, home.arpa">
+        <span class="hint">Addresses matching these domains (and all private IPs) are never sent to VirusTotal.</span>
+      </label>
+
+      <div class="button-row">
+        <button type="button" class="btn btn-secondary" id="btn-test-imap">Test IMAP</button>
+      </div>
+      <div id="imap-test-result" class="hidden alert" role="status"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>VirusTotal API v3 (Optional)</h2>
+    <p class="muted small">Local phishing detection works fully without an API key. Adding, replacing, or removing the key takes effect immediately without restarting.</p>
+    <div class="form-stack">
+      <div class="status-line">
+        <span>API Key Status:</span>
+        <strong id="vt-saved-badge">{% if settings.vt_api_key_set %}Configured (hidden){% else %}Not configured{% endif %}</strong>
+      </div>
+      <label class="field">
+        <span>Add or Replace VirusTotal API Key</span>
+        <input type="password" id="vt_api_key" name="vt_api_key" placeholder="Paste API key (leave blank to keep existing)" autocomplete="new-password">
+      </label>
+      <div class="button-row">
+        <button type="button" class="btn btn-secondary" id="btn-test-vt">Test VirusTotal</button>
+        <button type="button" class="btn btn-danger-outline" id="btn-remove-vt">Remove Key</button>
+      </div>
+      <div id="vt-test-result" class="hidden alert" role="status"></div>
+
+      <div class="alert alert-warning">
+        <label class="checkbox-row">
+          <input type="checkbox" id="vt_submit_unknown_urls" name="vt_submit_unknown_urls" {% if settings.vt_submit_unknown_urls %}checked{% endif %}>
+          <span>Submit unknown <strong>public</strong> URLs to VirusTotal for scanning (OFF by default).</span>
+        </label>
+        <p class="small">Warning: Submitted URLs may be shared with the VirusTotal security community. Never enable this for private or sensitive URLs. Files and email content are <strong>never</strong> uploaded.</p>
+      </div>
+
+      <label class="checkbox-row">
+        <input type="checkbox" id="desktop_notifications" name="desktop_notifications" {% if settings.desktop_notifications %}checked{% endif %}>
+        <span>Send Ubuntu desktop notification (<code>notify-send</code>) when Dangerous mail is found.</span>
+      </label>
+      <div class="button-row">
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-test-notify">Test Desktop Alert</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card full-span save-bar">
+    <span class="muted small">Quota limit enforced in SQLite: {{ vt_rate_minute }} requests/min and {{ vt_rate_day }} requests/day.</span>
+    <button type="submit" class="btn btn-primary btn-lg" id="btn-save-settings">Save Settings to .env</button>
+  </section>
+</form>
+
+<section class="settings-grid">
+  <div class="card">
+    <h2>Change App Password</h2>
+    <form id="password-form" class="form-stack">
+      <label class="field">
+        <span>Current Password</span>
+        <input type="password" id="current_password" required autocomplete="current-password">
+      </label>
+      <label class="field">
+        <span>New Password (min {{ min_len }} chars)</span>
+        <input type="password" id="new_password" minlength="{{ min_len }}" required autocomplete="new-password">
+      </label>
+      <label class="field">
+        <span>Confirm New Password</span>
+        <input type="password" id="confirm_password" minlength="{{ min_len }}" required autocomplete="new-password">
+      </label>
+      <button type="submit" class="btn btn-secondary">Update Password</button>
+      <div id="password-feedback" class="hidden alert" role="status"></div>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Local Detection Rule Weights</h2>
+    <p class="muted small">Defined in <code>phishguard/config.py</code>. Each rule counts once per email, capped at 100.</p>
+    <table class="data-table compact">
+      <thead>
+        <tr><th>Rule</th><th>Weight</th></tr>
+      </thead>
+      <tbody>
+        {% for rule in rules %}
+          <tr>
+            <td>{{ rule.label }}</td>
+            <td><span class="weight-pill">+{{ rule.weight }}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/settings.js') }}"></script>
+{% endblock %}

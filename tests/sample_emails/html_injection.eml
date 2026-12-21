@@ -1,0 +1,17 @@
+From: Test Sender <sender@lab.local>
+To: victim@lab.local
+Subject: <script>alert("xss-subj")</script> Security Test
+Date: Mon, 21 Dec 2026 10:15:00 +0000
+Message-ID: <html-injection-1@lab.local>
+MIME-Version: 1.0
+Content-Type: text/html; charset="utf-8"
+
+<html>
+<body>
+  <script>alert("xss-body")</script>
+  <img src="x" onerror="alert(1)">
+  <p>Hello <b>student</b></p>
+  <a href="javascript:alert(2)">Click me</a>
+  <a href="https://example.com/safe-page">Safe reading</a>
+</body>
+</html>

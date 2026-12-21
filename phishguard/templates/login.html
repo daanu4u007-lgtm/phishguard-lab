@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Sign In — PhishGuard Lab{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <div class="auth-header">
+    <img src="{{ url_for('static', filename='img/icon.svg') }}" alt="" width="48" height="48">
+    <h1>PhishGuard Lab</h1>
+    <p class="muted">Sign in to inspect your lab inbox and phishing alerts.</p>
+  </div>
+  {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('login') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">
+      <span>App Password</span>
+      <input type="password" name="password" required autofocus autocomplete="current-password">
+    </label>
+    <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,11 @@
+From: Billing Support <billing@lab.local>
+Reply-To: collector@outside-domain.example
+To: victim@lab.local
+Subject: Monthly statement copy
+Date: Mon, 21 Dec 2026 10:20:00 +0000
+Message-ID: <forged-headers-1@lab.local>
+Authentication-Results: evil.attacker.example; spf=pass; dkim=pass; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Please find your monthly statement summary ready for review.

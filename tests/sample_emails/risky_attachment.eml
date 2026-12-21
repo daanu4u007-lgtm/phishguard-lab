@@ -1,0 +1,27 @@
+From: Sender <sender@lab.local>
+To: victim@lab.local
+Subject: Invoice attached
+Date: Mon, 21 Dec 2026 10:25:00 +0000
+Message-ID: <risky-att-1@lab.local>
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="mix-boundary-001"
+
+--mix-boundary-001
+Content-Type: text/plain; charset="utf-8"
+
+See the attached documents.
+
+--mix-boundary-001
+Content-Type: application/octet-stream; name="invoice.pdf.exe"
+Content-Disposition: attachment; filename="invoice.pdf.exe"
+Content-Transfer-Encoding: base64
+
+SGVsbG8gdGhpcyBpcyBhIGhhcm1sZXNzIHRlc3Qgc3RyaW5nLg==
+
+--mix-boundary-001
+Content-Type: text/html; name="viewer.html"
+Content-Disposition: attachment; filename="viewer.html"
+
+<html><body><a href="http://bit.ly/demo123">Download invoice</a></body></html>
+
+--mix-boundary-001--

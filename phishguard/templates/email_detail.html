@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% block title %}Email Detail — PhishGuard Lab{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('dashboard') }}" class="back-link">&larr; Back to Dashboard</a>
+    <h1>{{ email.subject }}</h1>
+    <p class="muted">UID {{ email.uid }} (UIDVALIDITY {{ email.uidvalidity }}) &middot; Scanned {{ email.scanned_at }} &middot; {{ (email.raw_size / 1024)|round(1) }} KB</p>
+  </div>
+  <div class="detail-head-actions">
+    <span class="badge badge-{{ email.verdict|lower|replace(' ', '-') }}">
+      {% if email.verdict == 'Dangerous' %}&#9888; {% elif email.verdict == 'Suspicious' %}&#9650; {% elif email.verdict == 'Not fully checked' %}? {% else %}&#10003; {% endif %}{{ email.verdict }}
+    </span>
+    <span class="score-pill">Score {{ email.local_score }}/100</span>
+    <button type="button" class="btn btn-secondary btn-sm" id="btn-recheck" data-email-id="{{ email.id }}">Re-evaluate</button>
+  </div>
+</div>
+
+{% if not email.parse_complete or email.parse_warnings %}
+<section class="alert alert-warning">
+  <strong>Parsing Warnings:</strong>
+  <ul class="tight-list">
+    {% for warn in email.parse_warnings %}
+      <li>{{ warn }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section class="detail-grid">
+  <div class="card">
+    <h2>Why this verdict?</h2>
+    <ul class="reason-list">
+      {% for reason in email.verdict_reasons %}
+        <li>{{ reason }}</li>
+      {% else %}
+        <li>No warning reasons recorded.</li>
+      {% endfor %}
+    </ul>
+
+    <h3>Triggered Local Rules</h3>
+    {% if email.triggered_rules %}
+      <ul class="rule-list">
+        {% for rule in email.triggered_rules %}
+          <li class="rule-item">
+            <div class="rule-head">
+              <strong>{{ rule.label }}</strong>
+              <span class="weight-pill">+{{ rule.weight }}</span>
+            </div>
+            {% for ev in rule.evidence %}
+              <div class="muted small defanged-text">{{ ev }}</div>
+            {% endfor %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No local phishing rules were triggered.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Message Headers &amp; Authentication</h2>
+    <dl class="meta-dl">
+      <dt>From</dt>
+      <dd>{{ email.from_raw or '(unknown)' }}</dd>
+      <dt>Reply-To</dt>
+      <dd>{{ email.reply_to_raw or '(same as From / not set)' }}</dd>
+      <dt>Date</dt>
+      <dd>{{ email.date_header or '(not set)' }}</dd>
+      <dt>Message-ID</dt>
+      <dd class="mono small">{{ email.message_id or '(not set)' }}</dd>
+    </dl>
+
+    <h3>SPF / DKIM / DMARC</h3>
+    <div class="auth-badges">
+      <span class="auth-pill auth-{{ email.auth_spf }}">SPF: {{ email.auth_spf }}</span>
+      <span class="auth-pill auth-{{ email.auth_dkim }}">DKIM: {{ email.auth_dkim }}</span>
+      <span class="auth-pill auth-{{ email.auth_dmarc }}">DMARC: {{ email.auth_dmarc }}</span>
+    </div>
+    <p class="muted small">{{ email.auth_note }}</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>Links Found (Defanged &amp; Unclickable)</h2>
+  <p class="muted small">Links are shown neutralized as plain text so they cannot be accidentally clicked or visited.</p>
+  {% if email.links %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Visible Text</th>
+            <th>Actual Target (Defanged)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for link in email.links %}
+            <tr>
+              <td><span class="tag">{{ link.source }}</span></td>
+              <td class="defanged-text">{{ link.visible_text or '(no display text)' }}</td>
+              <td><code class="defanged-code">{{ link.defanged_url }}</code></td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No links found in this email.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Attachments (Never Opened or Executed)</h2>
+  {% if email.attachments %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Filename</th>
+            <th>Type</th>
+            <th>Size</th>
+            <th>SHA-256 Hash</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for att in email.attachments %}
+            <tr>
+              <td><strong>{{ att.filename }}</strong>{% if att.is_html %} <span class="tag">HTML</span>{% endif %}{% if att.is_eml %} <span class="tag">.eml</span>{% endif %}</td>
+              <td class="mono small">{{ att.content_type }}</td>
+              <td>{{ (att.size / 1024)|round(1) }} KB</td>
+              <td class="mono small">{% if att.sha256_skipped %}Skipped (too large){% elif att.sha256 %}{{ att.sha256 }}{% else %}N/A{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No attachments in this email.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>VirusTotal Reputation Checks</h2>
+  {% if email.vt_lookups %}
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Type</th>
+            <th>Indicator (Defanged)</th>
+            <th>Status</th>
+            <th>Engines</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for vt in email.vt_lookups %}
+            <tr>
+              <td><span class="tag">{{ vt.indicator_type }}</span></td>
+              <td><code class="defanged-code">{{ vt.display_value }}</code></td>
+              <td><span class="tag tag-vt-{{ vt.status }}">{{ vt.status|replace('_', ' ') }}</span>{% if vt.from_cache %} <span class="muted small">(cached)</span>{% endif %}</td>
+              <td>
+                {% if vt.status == 'done' %}
+                  <strong>{{ vt.malicious }}</strong> mal / <strong>{{ vt.suspicious }}</strong> susp / {{ vt.harmless }} harmless
+                {% else %}
+                  &mdash;
+                {% endif %}
+              </td>
+              <td class="small muted">{{ vt.error_message }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No external URLs, IPs, domains, or attachment hashes queued for VirusTotal.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Safe Plain-Text Body Preview</h2>
+  <p class="muted small">HTML markup, scripts, and external images are stripped. All text below is escaped.</p>
+  <pre class="body-preview">{{ email.body_preview or '(No text body extracted)' }}</pre>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/detail.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,31 @@
+From: IT Helpdesk <attacker@lab.local>
+To: victim@lab.local
+Subject: URGENT: Verify your password immediately or your account will be suspended
+Date: Mon, 21 Dec 2026 10:00:00 +0000
+Message-ID: <demo-phishing-1@lab.local>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="phish-boundary-001"
+
+--phish-boundary-001
+Content-Type: text/plain; charset="utf-8"
+
+URGENT SECURITY NOTICE
+
+Your campus mailbox account will be suspended within 24 hours.
+Verify your password immediately at the link below:
+http://192.168.50.20:8080/index.html
+
+--phish-boundary-001
+Content-Type: text/html; charset="utf-8"
+
+<html>
+<body>
+  <h2>URGENT: Action Required</h2>
+  <p>Your campus account will be suspended within 24 hours unless you verify your password immediately.</p>
+  <p>Please login now here:
+    <a href="http://192.168.50.20:8080/index.html">https://portal.lab.local/account/verify</a>
+  </p>
+  <p>IT Helpdesk</p>
+</body>
+</html>
+--phish-boundary-001--

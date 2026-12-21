@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Scan History — PhishGuard Lab{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Scan History</h1>
+    <p class="muted">Record of recent protection starts, manual scans, and background checks.</p>
+  </div>
+</div>
+
+<section class="card">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Trigger</th>
+          <th>Started (UTC)</th>
+          <th>Finished (UTC)</th>
+          <th>Status</th>
+          <th>Scanned</th>
+          <th>Dangerous</th>
+          <th>Suspicious</th>
+          <th>Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for run in runs %}
+          <tr>
+            <td>#{{ run.id }}</td>
+            <td><span class="tag">{{ run.trigger_type }}</span></td>
+            <td class="small mono">{{ run.started_at }}</td>
+            <td class="small mono">{{ run.finished_at or '—' }}</td>
+            <td><span class="tag tag-vt-{{ run.status }}">{{ run.status }}</span></td>
+            <td>{{ run.emails_scanned }} / {{ run.emails_found }}</td>
+            <td>{{ run.dangerous_count }}</td>
+            <td>{{ run.suspicious_count }}</td>
+            <td class="small muted">{{ run.message }}</td>
+          </tr>
+        {% else %}
+          <tr><td colspan="9" class="empty-cell">No scan runs recorded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

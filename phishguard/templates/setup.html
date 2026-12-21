@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}First-Run Setup — PhishGuard Lab{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <div class="auth-header">
+    <img src="{{ url_for('static', filename='img/icon.svg') }}" alt="" width="48" height="48">
+    <h1>Welcome to PhishGuard Lab</h1>
+    <p class="muted">Create your local dashboard password to get started. It is stored hashed with scrypt and never saved in plain text.</p>
+  </div>
+  {% if error %}
+    <div class="alert alert-danger" role="alert">{{ error }}</div>
+  {% endif %}
+  <form method="post" action="{{ url_for('setup_password') }}" class="form-stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label class="field">
+      <span>New App Password (minimum {{ min_len }} characters)</span>
+      <input type="password" name="password" minlength="{{ min_len }}" required autofocus autocomplete="new-password">
+    </label>
+    <label class="field">
+      <span>Confirm Password</span>
+      <input type="password" name="confirm_password" minlength="{{ min_len }}" required autocomplete="new-password">
+    </label>
+    <button type="submit" class="btn btn-primary btn-block">Create Password &amp; Open Dashboard</button>
+  </form>
+</section>
+{% endblock %}
